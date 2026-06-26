@@ -1,0 +1,583 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Panel Pracownika - Odliczanie</title>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <style>
+        /* Profesjonalna paleta zmiennych CSS strony głównej */
+        :root {
+            --bg-color: #f8fafc;
+            --container-bg: #ffffff;
+            --text-main: #0f172a;
+            --text-sub: #64748b;
+            --border-color: #e2e8f0;
+            --accent-color: #3b82f6;
+            --accent-hover: #1d4ed8;
+            --progress-empty: #e2e8f0;
+            --shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.05), 0 8px 10px -6px rgba(0, 0, 0, 0.05);
+            --select-bg: #ffffff;
+        }
+
+        /* Klasa dla nowoczesnego trybu ciemnego */
+        .dark-theme {
+            --bg-color: #0f172a;
+            --container-bg: #1e293b;
+            --text-main: #f8fafc;
+            --text-sub: #94a3b8;
+            --border-color: #334155;
+            --accent-color: #3b82f6;
+            --accent-hover: #60a5fa;
+            --progress-empty: #334155;
+            --shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.3), 0 10px 10px -5px rgba(0, 0, 0, 0.3);
+            --select-bg: #1e293b;
+        }
+
+        body {
+            font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            margin: 0;
+            padding: 20px;
+            box-sizing: border-box;
+            transition: background-color 0.4s cubic-bezier(0.4, 0, 0.2, 1), color 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        /* Elegancki, minimalistyczny przełącznik motywów */
+        .theme-toggle-btn {
+            position: absolute;
+            top: 24px;
+            right: 24px;
+            background: var(--container-bg);
+            border: 1px solid var(--border-color);
+            color: var(--text-main);
+            padding: 0;
+            border-radius: 50%;
+            cursor: pointer;
+            box-shadow: var(--shadow);
+            font-size: 1.25rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 44px;
+            height: 44px;
+            transition: transform 0.2s ease, background-color 0.4s, border-color 0.4s;
+            z-index: 10;
+        }
+        .theme-toggle-btn:hover {
+            transform: scale(1.05);
+        }
+
+        /* Karta główna (Dashboard Style) */
+        .countdown-container {
+            text-align: center;
+            background: var(--container-bg);
+            padding: 35px 40px;
+            border-radius: 20px;
+            box-shadow: var(--shadow);
+            max-width: 440px;
+            width: 100%;
+            transition: background-color 0.4s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.4s;
+        }
+
+        .select-container {
+            margin-bottom: 25px;
+            text-align: left;
+        }
+        label {
+            font-size: 0.85rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--text-sub);
+            display: block;
+            margin-bottom: 8px;
+        }
+        select {
+            padding: 12px 16px;
+            font-size: 0.95rem;
+            font-weight: 500;
+            border-radius: 12px;
+            border: 1px solid var(--border-color);
+            background-color: var(--select-bg);
+            color: var(--text-main);
+            outline: none;
+            cursor: pointer;
+            width: 100%;
+            transition: border-color 0.2s, background-color 0.4s, color 0.4s;
+            appearance: none;
+            background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><polyline points='6 9 12 15 18 9'></polyline></svg>");
+            background-repeat: no-repeat;
+            background-position: right 16px center;
+            background-size: 16px;
+        }
+        select:focus {
+            border-color: var(--accent-color);
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15);
+        }
+
+        h1 {
+            font-size: 1.15rem;
+            font-weight: 600;
+            color: var(--text-sub);
+            margin: 0 0 10px 0;
+            letter-spacing: -0.01em;
+        }
+
+        #timer {
+            font-size: 4rem;
+            font-weight: 700;
+            color: var(--accent-color);
+            margin: 10px 0 20px 0;
+            letter-spacing: -0.02em;
+            font-variant-numeric: tabular-nums;
+        }
+        
+        /* Nowoczesny pasek postępu */
+        .progress-wrapper {
+            margin: 20px 0;
+        }
+        .progress-bar-bg {
+            background-color: var(--progress-empty);
+            border-radius: 9999px;
+            height: 12px;
+            width: 100%;
+            overflow: hidden;
+            transition: background-color 0.4s;
+        }
+        .progress-bar-fill {
+            background: linear-gradient(90deg, #3b82f6, #10b981);
+            height: 100%;
+            width: 0%;
+            transition: width 1s linear;
+            border-radius: 9999px;
+        }
+        #progress-text {
+            font-size: 0.85rem;
+            font-weight: 500;
+            color: var(--text-sub);
+            margin-top: 8px;
+            display: block;
+        }
+
+        #motivation-msg {
+            font-size: 0.95rem;
+            color: #10b981;
+            font-weight: 500;
+            margin: 20px 0 25px 0;
+            min-height: 24px;
+        }
+
+        /* Profesjonalny przycisk PiP */
+        .pip-btn {
+            background-color: var(--accent-color);
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            font-size: 0.95rem;
+            font-weight: 600;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: background-color 0.2s, transform 0.1s, box-shadow 0.2s;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            width: 100%;
+            justify-content: center;
+            box-shadow: 0 4px 6px -1px rgba(59, 130, 246, 0.2);
+        }
+        .pip-btn:hover {
+            background-color: var(--accent-hover);
+            box-shadow: 0 10px 15px -3px rgba(59, 130, 246, 0.3);
+        }
+        .pip-btn:active {
+            transform: scale(0.98);
+        }
+
+        /* Ukryte elementy techniczne generujące strumień grafiki dla PiP */
+        #pip-canvas {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            opacity: 0;
+            pointer-events: none;
+        }
+        #pip-video {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .success-banner {
+            display: none;
+            color: #10b981;
+        }
+        .success-banner h2 {
+            font-size: 2.2rem;
+            font-weight: 800;
+            margin-bottom: 10px;
+            letter-spacing: -0.02em;
+        }
+    </style>
+</head>
+<body>
+
+<button class="theme-toggle-btn" onclick="toggleTheme()" id="theme-btn" title="Zmień motyw">🌓</button>
+
+<div class="countdown-container">
+    <div class="select-container">
+        <label for="shift-select">Twoja zmiana</label>
+        <select id="shift-select" onchange="saveAndInitShift()">
+            <option value="1">Zmiana 1 (06:00 - 14:00)</option>
+            <option value="1.5">Zmiana 1/2 (10:00 - 18:00)</option>
+            <option value="2">Zmiana 2 (14:00 - 22:00)</option>
+            <option value="3">Zmiana 3 (22:00 - 06:00)</option>
+        </select>
+    </div>
+
+    <div id="countdown-content">
+        <h1>Do końca pracy pozostało</h1>
+        <div id="timer">00:00:00</div>
+
+        <div class="progress-wrapper">
+            <div class="progress-bar-bg">
+                <div id="progress-fill" class="progress-bar-fill"></div>
+            </div>
+            <span id="progress-text">Obliczanie poziomu ukończenia...</span>
+        </div>
+
+        <div id="motivation-msg">Zadania realizowane zgodnie z planem! 🦾</div>
+
+        <button class="pip-btn" onclick="togglePiP()">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"></rect><rect x="13" y="11" width="7" height="5" rx="1"></rect></svg>
+            Odepnij licznik na pulpit
+        </button>
+    </div>
+
+    <div id="success-content" class="success-banner">
+        <h2>🎉 FAJRANT! 🎉</h2>
+        <p style="font-size: 1.05rem; color: var(--text-main); font-weight: 600; margin: 5px 0;">Praca zakończona.</p>
+        <p style="color: var(--text-sub); font-size: 0.9rem; margin: 0;">Czas zamknąć komputer i udać się na zasłużony odpoczynek! 😎</p>
+    </div>
+</div>
+
+<canvas id="pip-canvas" width="600" height="380"></canvas>
+<video id="pip-video" autoplay muted loop playsinline></video>
+
+<audio id="end-sound" src="https://pixabay.com/sound-effects/download/145115?source=fym" preload="auto"></audio>
+
+<script>
+    let intervalId = null;
+    let soundPlayed = false;
+    let globalTimerString = "00:00:00";
+    let globalProgressString = "Ukończono: 0%";
+    let globalProgressPercent = 0;
+    let globalMotivationString = "Praca wre...";
+    let userThemeOverride = null;
+
+    const canvas = document.getElementById('pip-canvas');
+    const ctx = canvas.getContext('2d');
+    const video = document.getElementById('pip-video');
+
+    // Teksty motywacyjne dla wyższych godzin (kiedy do końca jest >= 2 godz.)
+    const hourlyMotivationTexts = {
+        7: "Dopiero początek, spokojnie wdrażasz się w zadania! 💻",
+        6: "Pierwsza kawa już działa, praca idzie płynnie! ☕",
+        5: "Zbliżasz się do półmetka, czas zaczyna przyspieszać! 🚀",
+        4: "Połowa zmiany za Tobą! Teraz już z górki! 🏔️",
+        3: "Jeszcze tylko 3 godziny, świetnie Ci idzie! ⭐",
+        2: "Czas szybko ucieka, zaraz miną 2 godziny do końca! ⏰"
+    };
+
+    window.onload = function() {
+        const savedShift = localStorage.getItem('selectedShift');
+        if (savedShift) document.getElementById('shift-select').value = savedShift;
+        
+        const savedTheme = localStorage.getItem('userTheme');
+        if (savedTheme) userThemeOverride = savedTheme;
+
+        applyThemeLogic(); 
+        initCountdown();
+        setupCanvasStream();
+    };
+
+    function saveAndInitShift() {
+        localStorage.setItem('selectedShift', document.getElementById('shift-select').value);
+        soundPlayed = false;
+        initCountdown();
+    }
+
+    function applyThemeLogic() {
+        const themeBtn = document.getElementById('theme-btn');
+        if (userThemeOverride) {
+            if (userThemeOverride === 'dark') {
+                document.body.classList.add('dark-theme');
+                themeBtn.innerText = '☀️';
+            } else {
+                document.body.classList.remove('dark-theme');
+                themeBtn.innerText = '🌙';
+            }
+        } else {
+            const currentHour = new Date().getHours();
+            if (currentHour >= 18 || currentHour < 6) {
+                document.body.classList.add('dark-theme');
+                themeBtn.innerText = '☀️';
+            } else {
+                document.body.classList.remove('dark-theme');
+                themeBtn.innerText = '🌙';
+            }
+        }
+        drawPiPCanvas();
+    }
+
+    function toggleTheme() {
+        userThemeOverride = document.body.classList.contains('dark-theme') ? 'light' : 'dark';
+        localStorage.setItem('userTheme', userThemeOverride);
+        applyThemeLogic();
+    }
+
+    function initCountdown() {
+        if (intervalId) clearInterval(intervalId);
+        updateCountdown();
+        intervalId = setInterval(updateCountdown, 1000);
+    }
+
+    function getShiftHours(shift) {
+        let start = 6, end = 14;
+        if (shift === "1.5") { start = 10; end = 18; }
+        else if (shift === "2") { start = 14; end = 22; }
+        else if (shift === "3") { start = 22; end = 6; }
+        return { start, end };
+    }
+
+    function updateCountdown() {
+        const now = new Date();
+        const targetEnd = new Date();
+        const targetStart = new Date();
+        
+        applyThemeLogic();
+
+        const shift = document.getElementById('shift-select').value;
+        const hoursConfig = getShiftHours(shift);
+
+        targetEnd.setHours(hoursConfig.end, 0, 0, 0);
+        targetStart.setHours(hoursConfig.start, 0, 0, 0);
+
+        if (shift === "3") {
+            if (now.getHours() >= 22) {
+                targetEnd.setDate(targetEnd.getDate() + 1);
+            } else {
+                targetStart.setDate(targetStart.getDate() - 1);
+            }
+        } else {
+            if (now > targetEnd) {
+                targetEnd.setDate(targetEnd.getDate() + 1);
+                targetStart.setDate(targetStart.getDate() + 1);
+            }
+        }
+
+        const totalShiftTime = targetEnd - targetStart;
+        const diffToEnd = targetEnd - now;
+        const timePassed = now - targetStart;
+
+        const isWorkingHours = (now >= targetStart && now <= targetEnd);
+
+        if (diffToEnd <= 0 || !isWorkingHours) {
+            if (isWorkingHours && diffToEnd <= 0 && !soundPlayed) { 
+                triggerEndEffects();
+            }
+            showSuccess();
+            return;
+        }
+
+        document.getElementById('countdown-content').style.display = 'block';
+        document.getElementById('success-content').style.display = 'none';
+
+        const hours = Math.floor(diffToEnd / (1000 * 60 * 60));
+        const minutes = Math.floor((diffToEnd % (1000 * 60 * 60)) / (1000 * 60));
+        const seconds = Math.floor((diffToEnd % (1000 * 60)) / 1000);
+
+        const format = (num) => String(num).padStart(2, '0');
+        globalTimerString = `${format(hours)}:${format(minutes)}:${format(seconds)}`;
+        
+        document.getElementById('timer').innerText = globalTimerString;
+        document.title = `[${globalTimerString}] Odliczanie do fajrantu`;
+
+        globalProgressPercent = (timePassed / totalShiftTime) * 100;
+        if (globalProgressPercent < 0) globalProgressPercent = 0;
+        if (globalProgressPercent > 100) globalProgressPercent = 100;
+
+        globalProgressString = `Ukończono: ${globalProgressPercent.toFixed(1)}%`;
+        
+        document.getElementById('progress-fill').style.width = `${globalProgressPercent}%`;
+        document.getElementById('progress-text').innerText = `${globalProgressString} dnia pracy`;
+
+        // Przekazujemy godziny i minuty, aby dokładniej zarządzać tekstami pod koniec pracy
+        updateMotivation(hours, minutes);
+        drawPiPCanvas();
+    }
+
+    // Dynamiczne zmienianie komunikatów z dużą częstotliwością pod koniec zmiany
+    function updateMotivation(hoursLeft, minutesLeft) {
+        const msgElement = document.getElementById('motivation-msg');
+        
+        if (hoursLeft === 0) {
+            // Ostatnia godzina pracy - komunikaty zmieniają się częściej
+            if (minutesLeft >= 30) {
+                globalMotivationString = "Została niecała godzina! Ostatnia prosta! 🏃‍♂️";
+            } else if (minutesLeft >= 15) {
+                globalMotivationString = "Mniej niż pół godziny! Czas powoli zamykać programy... ⏳";
+            } else {
+                globalMotivationString = "Ostatnie minuty! Pakuj manatki, zaraz FAJRANT! 🎒🥳";
+            }
+        } else if (hoursLeft === 1) {
+            globalMotivationString = "Ostatnie dwie godziny, czas na finałowe zadania! ⏱️";
+        } else if (hourlyMotivationTexts[hoursLeft]) {
+            globalMotivationString = hourlyMotivationTexts[hoursLeft];
+        } else {
+            globalMotivationString = "Zadania realizowane zgodnie z planem! 🦾";
+        }
+
+        msgElement.innerText = globalMotivationString;
+    }
+
+    function showSuccess() {
+        document.getElementById('countdown-content').style.display = 'none';
+        document.getElementById('success-content').style.display = 'block';
+        document.title = "🎉 FAJRANT! 🎉";
+        if (document.pictureInPictureElement) {
+            document.exitPictureInPicture();
+        }
+    }
+
+    function setupCanvasStream() {
+        const stream = canvas.captureStream(15);
+        video.srcObject = stream;
+    }
+
+    function drawPiPCanvas() {
+        const isDark = document.body.classList.contains('dark-theme');
+
+        const canvasBg = isDark ? '#1e293b' : '#ffffff';
+        const timerColor = '#3b82f6'; 
+        const progressTextColor = isDark ? '#10b981' : '#059669';
+        const barBgColor = isDark ? '#334155' : '#e2e8f0';
+        const motivationColor = isDark ? '#94a3b8' : '#64748b';
+
+        // 1. Tło okienka
+        ctx.fillStyle = canvasBg;
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        // 2. Licznik czasu
+        ctx.fillStyle = timerColor;
+        ctx.font = 'bold 90px system-ui, -apple-system, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(globalTimerString, canvas.width / 2, 75);
+
+        // 3. Procent ukończenia dnia
+        ctx.fillStyle = progressTextColor;
+        ctx.font = '600 36px system-ui, -apple-system, sans-serif';
+        ctx.fillText(globalProgressString, canvas.width / 2, 160);
+
+        // 4. Konstruowanie paska postępu w odpiętym okienku
+        const barWidth = 460;
+        const barHeight = 16;
+        const barX = (canvas.width - barWidth) / 2;
+        const barY = 210;
+        const radius = 8;
+
+        // Tło paska
+        ctx.fillStyle = barBgColor;
+        ctx.beginPath();
+        ctx.roundRect(barX, barY, barWidth, barHeight, radius);
+        ctx.fill();
+
+        // Wypełnienie paska dynamicznym gradientem
+        if (globalProgressPercent > 0) {
+            const fillWidth = (barWidth * globalProgressPercent) / 100;
+            const gradient = ctx.createLinearGradient(barX, barY, barX + barWidth, barY);
+            gradient.addColorStop(0, '#3b82f6');
+            gradient.addColorStop(1, '#10b981');
+            
+            ctx.fillStyle = gradient;
+            ctx.beginPath();
+            ctx.roundRect(barX, barY, fillWidth, barHeight, radius);
+            ctx.fill();
+        }
+
+        // 5. Dynamiczny tekst motywacyjny (na samym dole okienka PiP)
+        ctx.fillStyle = motivationColor;
+        ctx.font = '500 24px system-ui, -apple-system, sans-serif';
+        wrapText(ctx, globalMotivationString, canvas.width / 2, 285, 500, 32);
+    }
+
+    function wrapText(context, text, x, y, maxWidth, lineHeight) {
+        const words = text.split(' ');
+        let line = '';
+        let currentY = y;
+
+        for(let n = 0; n < words.length; n++) {
+            let testLine = line + words[n] + ' ';
+            let metrics = context.measureText(testLine);
+            let testWidth = metrics.width;
+            if (testWidth > maxWidth && n > 0) {
+                context.fillText(line, x, currentY);
+                line = words[n] + ' ';
+                currentY += lineHeight;
+            } else {
+                line = testLine;
+            }
+        }
+        context.fillText(line, x, currentY);
+    }
+
+    async function togglePiP() {
+        try {
+            const audio = document.getElementById('end-sound');
+            audio.play().then(() => audio.pause()).catch(() => {});
+
+            if (document.pictureInPictureElement) {
+                await document.exitPictureInPicture();
+            } else {
+                drawPiPCanvas();
+                await video.requestPictureInPicture();
+            }
+        } catch (error) {
+            console.error('Błąd PiP:', error);
+            alert('Kliknij w dowolne miejsce na stronie przed aktywacją okienka.');
+        }
+    }
+
+    function triggerEndEffects() {
+        soundPlayed = true;
+        const audio = document.getElementById('end-sound');
+        audio.volume = 0.7;
+        audio.play().catch(e => console.log("System zablokował audio. Kliknij stronę!"));
+
+        const duration = 6 * 1000;
+        const animationEnd = Date.now() + duration;
+        const defaults = { startVelocity: 30, spread: 360, ticks: 60, zIndex: 1000 };
+
+        function randomInRange(min, max) { return Math.random() * (max - min) + min; }
+
+        const confettiInterval = setInterval(function() {
+            const timeLeft = animationEnd - Date.now();
+            if (timeLeft <= 0) return clearInterval(confettiInterval);
+
+            const particleCount = 50 * (timeLeft / duration);
+            confetti(Object.assign({}, defaults, { particleCount, origin: { x: randomInRange(0.1, 0.3), y: Math.random() - 0.2 } }));
+            confetti(Object.assign({}, defaults, { particleCount, origin: { x: randomInRange(0.7, 0.9), y: Math.random() - 0.2 } }));
+        }, 250);
+    }
+</script>
+
+</body>
+</html>
